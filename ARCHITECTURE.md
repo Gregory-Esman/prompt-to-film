@@ -62,14 +62,14 @@ Phase names are the states in `film.json.state`. Each phase: inputs → outputs 
 ### P1 — STORY (story-director skill)
 - In: intake block of film.json.
 - Do: full narrative development per the skill (MICE thread selection + nesting map, format-appropriate beat structure, characters with want/need/arc + attitude shorthand, world/locations, scene list where every scene has a value shift and a "one thing").
-- Out: `story/story-package.md` (schema below), `story/characters/<name>.md`, `story/world.md`.
+- Out: `story/story-package.md` (schema below), `story/characters/<name>.md`, `story/world.md`. `film.json.characters[]` is also seeded here, one entry per character (`name`, `refs: []`, `higgsfield_id: null`) — the identifiers are filled in at P3 once assets are generated.
 - Gate: self-check rubric in the skill (threads nest, beats land at % targets, every scene turns, scope caps respected).
 
 ### P2 — SHOTS (shot-director skill)
 - In: story package.
 - Do: scene → beats → shots per the skill (shot size/angle/movement/duration per beat type, coverage discipline, reliability filter, cut logic, audio plan per shot).
 - Out: `shots/shot-plan.md` (human-readable rationale), `shots/edl.json` (machine-readable cut list, schema below).
-- Gate: every shot passes the avoid-list filter; total runtime within ±10% of target; every scene's storytelling shot designated.
+- Gate: every shot passes the avoid-list filter; total runtime within ±10% of target; every scene's storytelling shot designated. On P2 exit, `budget.est_clips` is reset to the actual EDL shot count and the regen pool (generations budgeted off `est_clips × regen_multiplier`) is recomputed from that real count, replacing P0's runtime-based estimate.
 
 ### P3 — ASSETS
 - In: characters + world docs, shot plan (which references each shot needs).
@@ -91,7 +91,7 @@ Phase names are the states in `film.json.state`. Each phase: inputs → outputs 
 
 ### P6 — ASSEMBLY
 - In: KEEP clips, EDL, optional music file, title card.
-- Do: `assemble.ps1`: normalize clips (fps/resolution), concat per EDL order with specified transitions (default hard cuts), lay continuous audio bed (clip-native diegetic audio, crossfaded at cuts to fuse them — sound is half the film), overlay music if `audio/music.mp3` exists (else write `audio/suno-prompt.md` for the user and deliver without score), title card in/out, export `output/<slug>-master.mp4` (+ vertical cutdown for MV format).
+- Do: `assemble.ps1`: normalize clips (fps/resolution), concat per EDL order with specified transitions (default hard cuts), lay continuous audio bed (clip-native diegetic audio, crossfaded at cuts to fuse them — sound is half the film), overlay music if `audio/music.mp3` exists (else write `audio/suno-prompt.md` for the user and deliver without score) — the mix is format-conditional: for `format: music-video`, the song is primary at full volume and the clip-native audio bed is ducked under it (~-20dB); for every other format, the clip audio bed stays primary and music sits under it (~-14dB), unchanged from the diegetic-first default — title card in/out, export `output/<slug>-master.mp4` (+ vertical cutdown for MV format).
 - Out: final deliverables.
 - Gate: master file exists, duration within tolerance, audio present.
 
@@ -106,16 +106,21 @@ Phase names are the states in `film.json.state`. Each phase: inputs → outputs 
   "slug": "the-lighthouse-keeper",
   "prompt": "<user's original prompt, verbatim>",
   "format": "short-film",
+  "backend": "mock",
   "runtime_target_s": 90,
   "scope": { "max_characters": 2, "max_locations": 2, "mice_threads": 2 },
   "budget": { "est_clips": 15, "regen_multiplier": 1.5, "generations_used": 0 },
   "state": "P4_GENERATION",
   "checkpoint_mode": false,
   "characters": [ { "name": "...", "higgsfield_id": "...", "refs": ["references/characters/..."] } ],
+  // shots[].status values: PENDING_QC (interim, set at P4 before P5 runs) → KEEP / REGEN / BLOCKED
   "shots": [ { "id": "shot_03", "status": "KEEP", "clip": "clips/shot_03_v02.mp4", "generations": 2 } ],
   "log": [ { "ts": "...", "phase": "P4", "event": "..." } ]
 }
 ```
+
+`backend` is `mock` or `live`, set at scaffold time (see §"Generation backends" — the credit-safety rule
+keys off this exact field name).
 
 ### story-package.md (P1 output — sections, all required)
 1. Logline & controlling idea (theme stated as McKee controlling idea + counter-idea)
@@ -131,6 +136,8 @@ Phase names are the states in `film.json.state`. Each phase: inputs → outputs 
 ```json
 { "shots": [ {
   "id": "shot_01", "scene": 1, "beat": "opening image",
+  "beat_type": "reaction",
+  // beat_type enum: establish | dialogue | reaction | action | suspense | insert | isolation | performance | transition | hero
   "duration_s": 6, "size": "EWS", "angle": "eye", "movement": "static",
   "subject": "...", "story_job": "who/where/genre establish",
   "framing_notes": "...", "audio": "waves, distant bell — no music",

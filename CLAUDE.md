@@ -107,6 +107,10 @@ style choice:
 - **No names, brands, or age words in any generation prompt.** Characters are described by build,
   coloring, wardrobe, and wear — never a proper name, a real brand/franchise reference, or a number of
   years (`story-director/SKILL.md` §3d5, `production/image-grammar.md`).
+- **The EDL is name-free by the same contract.** `edl.json`'s `subject` and `framing_notes` fields use
+  role descriptors, never a character's proper name (e.g. "the keeper," not "Elena") — shot-director writes
+  the EDL this way from the start, not just at prompt-composition time (`ARCHITECTURE.md` §"edl.json
+  (P2 output)").
 - **Diegetic audio only, by default.** No score/music unless the story package's music intent says
   otherwise (score mood or song-mapped) or the user supplies `audio/music.mp3` — silence and room tone are
   storytelling tools, not a placeholder (`shot-director/SKILL.md` §5.4).

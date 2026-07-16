@@ -16,6 +16,14 @@
 #     PowerShell string ('C\\:/Windows/Fonts/arial.ttf'), not one  -  something in the
 #     PowerShell-to-native argv path eats one level of backslash before ffmpeg's
 #     filter parser sees it. Verified empirically against ffmpeg 8.1.2 on this box.
+#   - Reassigning a PSCustomObject property that was parsed from JSON as an array
+#     (e.g. $obj.shots) to a differently-typed collection (a hashtable, an ordered
+#     dictionary, etc.) can throw "Argument types do not match"  -  and under some
+#     execution contexts that error is silently swallowed, letting the stale
+#     pre-assignment value persist all the way to save. Simple `$obj.prop = $newVal`
+#     is not safe when $newVal's type differs from what ConvertFrom-Json produced.
+#     Recommended pattern: $obj.PSObject.Properties.Remove('prop') then
+#     Add-Member -InputObject $obj -NotePropertyName 'prop' -NotePropertyValue $newVal -Force.
 
 Set-StrictMode -Version Latest
 
@@ -147,6 +155,20 @@ function Get-HashTone {
     param([Parameter(Mandatory)][string]$HashHex)
     $v = [Convert]::ToInt32($HashHex.Substring(6, 4), 16)
     220 + ($v % 660)
+}
+
+# Extracts the FIRST element-tag reference (e.g. "@keeper_ref", "@dinosaur-hall_plate")
+# found in a prompt file's text, per prompt-grammar.md §5's tag naming convention.
+# Used to derive continuity-aware placeholder colors in mock-higgsfield.ps1 so a
+# recurring character/location reused across shots gets a recurring base hue instead
+# of a fresh hash-of-everything color every time. Returns $null if no tag is present
+# (callers fall back to the whole-prompt hash in that case).
+function Get-FirstReferenceTag {
+    param([AllowEmptyString()][string]$Text)
+    if ([string]::IsNullOrEmpty($Text)) { return $null }
+    $m = [regex]::Match($Text, '@[a-z0-9_-]+')
+    if ($m.Success) { return $m.Value }
+    return $null
 }
 
 # Strips characters that are special to ffmpeg filtergraph/drawtext syntax so burned-in

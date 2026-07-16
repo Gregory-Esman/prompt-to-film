@@ -6,11 +6,24 @@ Adapted from the sibling repo's `video-qa/SKILL.md` — cited inline as **[VQA]*
 
 ---
 
+## 0. Shot status lifecycle (film.json `shots[].status`)
+
+Every EDL slot's `shots[].status` in `film.json` moves through a small state set as it crosses phases:
+
+- **`PENDING_QC`** — the interim value P4 (GENERATION) writes the moment a clip finishes rendering and before this grammar (P5) has run any checklist against it. A shot sitting at `PENDING_QC` has a clip on disk but no verdict yet.
+- **`KEEP`** — §5's verdict tree passed the clip outright, or it won best-take-wins after regen-budget exhaustion (§5/§7).
+- **`REGEN`** — pending a regeneration attempt per §5's fix-instruction routing (§6); a transient in-flight state, not a terminal one.
+- **`BLOCKED`** — surfaced per §9's image-asset failure path (3 attempts exhausted) or an unresolved clip-level failure escalated outside the regen loop.
+
+`PENDING_QC` never satisfies the P5 gate (§10) on its own — every shot must resolve to `KEEP`, a logged `best-take-wins`, or `BLOCKED` before the gate is satisfied.
+
+---
+
 ## 1. Frame extraction (unchanged mechanism, automated invocation)
 
 Before any checklist runs, every clip gets `scripts\extract-frames.ps1` at 1fps **[VQA, FRAME EXTRACTION]**, per ARCHITECTURE.md's script contract:
 ```
-extract-frames.ps1 -clip clips/shot_NN_vNN.mp4 -out clips/qc/shot_NN_vNN/
+extract-frames.ps1 -Clip clips/shot_NN_vNN.mp4 -OutDir clips/qc/shot_NN_vNN/
 ```
 producing `frame_01.png … frame_NN.png`, one per second of the clip. A 4s clip yields 4 frames, a 10s clip yields 10. **Every frame gets read**, not a sampled subset — autopilot has no context-budget conversation with a human to trade off against, so the triage-vs-thorough tradeoff **[VQA, "Read budget"]** doesn't apply; read all of them.
 
@@ -48,6 +61,8 @@ Read the exact prompt text that produced this clip from `film.json`'s generation
 - **FAIL if:** any of the ten labeled blocks (`prompt-grammar.md` §1) is missing — a structural regression, not a style choice.
 - **FAIL if:** an FOV value appears that isn't on the ladder (`prompt-grammar.md` §3), or is written as mm-only with no degree anchor.
 - **Not a violation:** `@tag` element references (`@keeper_ref`, `@lighthouse_plate`) — never flag these as proper names **[VQA, "What's changed with cinema-worldbuilder 3.0"]**.
+- **Not a violation (negation carve-out):** the mandatory diegetic Sound Bed line's negation clause — `no music, no dialogue except what is physically spoken in frame` (`prompt-grammar.md` §9), or the silent-capture form `Sound Bed: NONE — fully silent capture` — is compliant. The music/lyric/score/genre FAIL condition above targets AFFIRMATIVE music/lyric/score content actually present in the prompt, never the mandatory negation clause that rules it out.
+- **Not a violation (title-line carve-out):** the delivery title line (`**Seedance prompt — Ns**`) sits outside the ten prompt blocks and is not scanned by this check — see `prompt-grammar.md` §1a for why the platform-name ban doesn't apply there.
 - A §2f FAIL routes to the same fix path as any composition-gate failure (`prompt-grammar.md` §10) — regenerate the prompt itself, not the clip's rendering; it does not consume the shot's visual-regen budget (§7) since the model never had a fair chance to render a conformant prompt.
 
 ### 2g. Audio diegesis (listen check)
@@ -154,8 +169,8 @@ Every REGEN carries a specific instruction back to `prompt-grammar.md`'s composi
 
 Per `film.json.budget`: `regen_multiplier` defaults to 1.5×, action shots get 2× **[ARCHITECTURE.md, P5 gate]**. This grammar operationalizes both the per-shot cap and the film-wide pool:
 
-- **Per-shot hard cap:** 2 regenerations (3 total attempts: `_v01`, `_v02`, `_v03`) before the verdict tree forces best-take-wins or REWRITE (§5). Action-tagged shots (beat-type combat/chase/action-fragment, per `shot-grammar-directing.md`) get the same 2-regen cap but pull from the 2× pool share below.
-- **Film-wide pool:** `generations_used` tracked in `film.json.log`; total allowed ≈ `est_clips × regen_multiplier` (1.5, or 2.0 if the shot plan is ≥30% action shots, computed at P0 intake).
+- **Per-shot hard cap:** 2 regenerations (3 total attempts: `_v01`, `_v02`, `_v03`) before the verdict tree forces best-take-wins or REWRITE (§5). Action-tagged shots — `edl.json`'s per-shot `beat_type` field equal to `action` (the controlled enum: `establish | dialogue | reaction | action | suspense | insert | isolation | performance | transition | hero`) — get the same 2-regen cap but pull from the 2× pool share below.
+- **Film-wide pool:** `generations_used` tracked in `film.json.log`; total allowed ≈ `est_clips × regen_multiplier` (1.5, or 2.0 if the shot plan is ≥30% `beat_type: action` shots, computed at P0 intake by reading `edl.json`).
 - **Priority allocation:** the scene's designated **storytelling shot** (marked in `shot-plan.md` per `shot-grammar-directing.md`'s "Scene climax / the one thing" row) draws from the pool first when it's within 10% of exhaustion — per `research/case-studies-ai-constraints.md` §B3, "budget the hero shot like a hero." Non-storytelling shots with only a framing/environment/duration FAIL (not identity/artifact) get downgraded to best-take-wins early — at 1 regen instead of 2 — once the pool crosses 90% used, to preserve remaining budget for identity/artifact-critical and storytelling shots.
 - **Budget exhausted → best-take-wins:** per §5's tiebreak, keep the attempt with fewest unresolved FAILs, identity/artifact-clean beats framing/environment-clean. Log the compromise (§8) regardless of which attempt wins.
 

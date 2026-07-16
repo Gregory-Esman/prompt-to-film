@@ -17,8 +17,15 @@
       4. Audio: each clip's native audio is kept, with a short 0.15s fade-in and
          fade-out baked into every clip during normalization. See "Audio crossfade
          approach" below for why this  -  not a true overlapping crossfade  -  is used.
-      5. If films/<slug>/audio/music.mp3 exists, mixes it under the dialogue/effects
-         bed at roughly -14dB, trimmed and faded to master length.
+      5. If films/<slug>/audio/music.mp3 exists, mixes it against the concatenated
+         clip bed. The mix is format-conditional (read from film.json's `format`):
+           - format == "music-video": song is the PRIMARY track at full volume,
+             the clip-native bed is ducked ~-20dB beneath it, and the song is NOT
+             trimmed/faded to master length (it plays out in full; shots authored
+             with audio:"NONE" are near-silent in the bed anyway, per
+             prompt-grammar.md's silent-capture mode).
+           - every other format: unchanged v1 behavior  -  music under the bed at
+             roughly -14dB, trimmed and faded to master length.
       6. Prepends a 2s black title card (drawtext of the film title, derived from the
          slug) and appends a 1.5s black tail.
       7. Writes films/<slug>/output/<Output|"<slug>-master.mp4">, prints duration + size.
@@ -234,16 +241,30 @@ if ($LASTEXITCODE -ne 0) {
 
 $musicPath = Join-Path $filmDir "audio\music.mp3"
 $finalSourcePath = $bedPath
+$filmFormat = "$($filmJson.format)"
 
 if (Test-Path -LiteralPath $musicPath -PathType Leaf) {
-    Write-Host "Ducking music bed under clip audio: $musicPath"
-    $masterDur = Get-MediaDurationSeconds -Path $bedPath
-    $fadeSt = $masterDur - 1.0
-    if ($fadeSt -lt 0) { $fadeSt = 0 }
     $withMusicPath = Join-Path $tmpDir "master_with_music.mp4"
-    # -14dB relative to the bed ~= linear gain 0.2 (10^(-14/20) ~= 0.1995)
-    $fc = "[1:a]volume=0.2,atrim=0:${masterDur},asetpts=PTS-STARTPTS,afade=t=out:st=${fadeSt}:d=1[music];" +
-          "[0:a][music]amix=inputs=2:duration=first:dropout_transition=0[aout]"
+
+    if ($filmFormat -eq "music-video") {
+        Write-Host "Music-video mix: song primary at full volume, clip-native bed ducked ~-20dB beneath: $musicPath"
+        # -20dB relative to the song ~= linear gain 0.1 (10^(-20/20) = 0.1). Song is
+        # NOT trimmed/faded to the bed's length here (unlike the non-MV branch below)
+        # -  it is the primary track and plays out in full; duration=longest so the
+        # mix follows whichever of the two input tracks is longer.
+        $fc = "[0:a]volume=0.1[bed];" +
+              "[1:a]volume=1.0[music];" +
+              "[bed][music]amix=inputs=2:duration=longest:dropout_transition=0[aout]"
+    } else {
+        Write-Host "Ducking music bed under clip audio: $musicPath"
+        $masterDur = Get-MediaDurationSeconds -Path $bedPath
+        $fadeSt = $masterDur - 1.0
+        if ($fadeSt -lt 0) { $fadeSt = 0 }
+        # -14dB relative to the bed ~= linear gain 0.2 (10^(-14/20) ~= 0.1995)
+        $fc = "[1:a]volume=0.2,atrim=0:${masterDur},asetpts=PTS-STARTPTS,afade=t=out:st=${fadeSt}:d=1[music];" +
+              "[0:a][music]amix=inputs=2:duration=first:dropout_transition=0[aout]"
+    }
+
     & $ffmpeg -hide_banner -loglevel error -y -i $bedPath -i $musicPath -filter_complex $fc -map 0:v -map "[aout]" -c:v copy -c:a aac -ar 48000 -ac 2 -- $withMusicPath
     if ($LASTEXITCODE -ne 0) {
         Write-Error "ffmpeg music mix failed (exit $LASTEXITCODE)"

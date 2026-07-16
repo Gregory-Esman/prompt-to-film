@@ -26,6 +26,12 @@ Everything else — the ten blocks, the FOV ladder, write-the-visible, positive 
 
 ---
 
+## 1a. Title-line carve-out
+
+The delivery title line (`**Seedance prompt — Ns**`, written alongside the composed prompt per §7/§11) sits **outside** the ten blocks above — it is not part of the prompt body sent to `generate_video`. The platform-name ban (§4 — "no platform/tool names ('Higgsfield,' 'Seedance')") applies to the ten blocks only; the title line is exempt, since its own literal text is expected to name the platform by design (`qc-protocol.md` §2f carries the matching carve-out for its conformance scan).
+
+---
+
 ## 2. Field-by-field mapping — edl.json + story docs → prompt blocks
 
 | Prompt block | Fed by | Composition rule |
@@ -40,6 +46,8 @@ Everything else — the ten blocks, the FOV ladder, write-the-visible, positive 
 | **Sound Bed** | `audio` field, verbatim | Diegetic-only, per Mode 1 of **[CW, Sound Bed]**: `Sound Bed: Diegetic only — [audio field content], no music, no dialogue except what is physically spoken in frame.` Never edit the sounds the shot-director already chose — this field is copied, not reinterpreted. |
 | **Capture Realism** | Mode (§6), `world.md` weather/atmosphere field | Full four-mechanic block **[CW, Capture Realism]**, wet-sentence included only if `world.md` marks the location wet/humid/rainy; skin sentence dropped if no character refs in this shot (pure environment shot). |
 | **Camera Capture** | `size` → FOV (§3), `angle`, `movement`, mode (§6), `duration_s` | Single closing paragraph per the mode's Camera Capture line template **[CW, MODE CAMERA CAPTURE LINES]**, FOV degree from the ladder, runtime = `duration_s`, matching the title line. |
+
+`subject` and `framing_notes` arrive name-free by contract — shot-director's own authoring rule keeps proper names out of these fields before they ever reach composition. This grammar does not need to strip names out of them; it only needs to assert none are present, which the existing §10 pre-generation gate already covers (the "no character names... anywhere in the prompt body" assertion).
 
 ---
 
@@ -132,6 +140,8 @@ Multi-shot single-generation sequences that cut between modes write each shot's 
 - All entries sharing a `group_id` compose into **one** prompt using the Cuts & Timing precision scale — timed multishot, each beat declared with its clock position, `HARD CUT` written explicitly **[CW, CUTS & TIMING]**.
 - Total runtime = sum of the grouped `duration_s` values, capped at 15s **[CS §C3 hard ceiling]**. If the sum exceeds 15s, P4 treats this as a shot-director defect (not a prompt-composition failure) and falls back to one-prompt-per-entry.
 - Absent `fused_sequence`, always default to one-shot-one-prompt.
+
+shot-director owns the decision rule for *when* to set `fused_sequence` on a run of consecutive shots in the first place (see shot-director's own grammar §8/§9) — this grammar only defines the field's shape and how P4 composes across it once set.
 
 ---
 

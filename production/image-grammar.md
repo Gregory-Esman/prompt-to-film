@@ -19,6 +19,19 @@ Everything else — the 18% gray seamless lock, the flat shadowless grade, the u
 
 ---
 
+## 0a. Image-prompt storage convention (canon)
+
+Every P3 image prompt is written to disk **before** the `generate_image` call that renders it, mirroring the reference-image layout it will produce one level down under a `prompts/` subfolder:
+
+| Prompt for | Written to |
+|---|---|
+| Character face/front/rear (§1) | `references/characters/<slug>/prompts/face.md`, `references/characters/<slug>/prompts/front.md`, `references/characters/<slug>/prompts/rear.md` |
+| Environment wide/detail plates (§5) | `references/environments/<loc-slug>/prompts/wide.md`, `references/environments/<loc-slug>/prompts/detail.md` |
+
+This gives every rendered reference image a paired, on-disk prompt record — useful for QC/debugging and for regeneration, since §7's pre-generation assertion gate is checked against this same file before the `generate_image`/`create_character` tool call fires, not reconstructed from memory each time.
+
+---
+
 ## 1. Character identity: three deterministic calls, not a composite sheet
 
 `banana-pro-director`'s Mode 2A packs three panels (headless front, full rear, tight chest-up face lock) into **one** generated image, because a human is going to reference that single file across a chat session **[BPD, MODE 2A]**. Autopilot instead needs three **separate** files, because Seedance prompts bind individual `@tag` references per subject (`prompt-grammar.md` §5) and a composite grid can't be split back into per-purpose crops after the fact. This grammar keeps the 3-panel-logic *content* — identity anchor, wardrobe/silhouette, hair/back — but realizes it as three independent `generate_image` calls:

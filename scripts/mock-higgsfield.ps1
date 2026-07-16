@@ -16,9 +16,22 @@
     films/<slug>/mock-state.json so the polling loop and idempotent re-runs behave
     like a real backend across separate script invocations.
 
-    Determinism: every hash (and therefore color/tone/job_id) is derived from the
-    prompt file's content plus the requested OutFile/DurationS, so identical inputs
-    always produce identical outputs.
+    Determinism: every hash (and therefore tone/job_id) is derived from the prompt
+    file's content plus the requested OutFile/DurationS, so identical inputs always
+    produce identical outputs.
+
+    Continuity-aware placeholder color: the placeholder base color is NOT always
+    derived from that same whole-prompt hash. generate_image/generate_video first
+    look for the FIRST element-tag reference in the prompt text (regex
+    "@[a-z0-9_-]+", e.g. "@keeper_ref" or "@dinosaur-hall_plate", per
+    prompt-grammar.md §5's tag naming convention) and, if found, hash JUST that tag
+    for the color. This means every clip/image that references the same recurring
+    character or location gets the same base hue, even across different OutFile
+    paths/prompts  -  a cheap visual continuity signal when eyeballing a mock run.
+    Only the color derivation changes; when no tag is present, color falls back to
+    the same whole-prompt-plus-OutFile hash used before (still fully deterministic).
+    Tone frequency stays per-shot as before (always the whole-prompt hash, tags or
+    not) since recurring tone across shots isn't a signal worth encoding here.
 
     Polling design (deliberate deviation worth documenting): generate_video renders
     the actual placeholder MP4 synchronously and immediately  -  there is no real async
@@ -140,7 +153,12 @@ switch ($Op) {
 
         $hashFull = Get-TextSha256Hex -Text ("$promptText|$OutFile")
         $hash12 = $hashFull.Substring(0, 12)
-        $color = Get-HashColor -HashHex $hashFull
+        $refTag = Get-FirstReferenceTag -Text $promptText
+        if ($refTag) {
+            $color = Get-HashColor -HashHex (Get-TextSha256Hex -Text $refTag)
+        } else {
+            $color = Get-HashColor -HashHex $hashFull
+        }
 
         $baseName = [System.IO.Path]::GetFileNameWithoutExtension($resolvedOut)
         $t1 = Get-SafeOverlayText -Text "IMAGE $baseName" -MaxLength 70
@@ -187,7 +205,12 @@ switch ($Op) {
 
         $hashFull = Get-TextSha256Hex -Text ("$promptText|$OutFile|$DurationS")
         $hash12 = $hashFull.Substring(0, 12)
-        $color = Get-HashColor -HashHex $hashFull
+        $refTag = Get-FirstReferenceTag -Text $promptText
+        if ($refTag) {
+            $color = Get-HashColor -HashHex (Get-TextSha256Hex -Text $refTag)
+        } else {
+            $color = Get-HashColor -HashHex $hashFull
+        }
         $tone = Get-HashTone -HashHex $hashFull
         $jobId = "mock-job-$hash12"
 

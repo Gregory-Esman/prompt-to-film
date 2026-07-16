@@ -3,11 +3,15 @@
 This walks the pipeline's own canonical example — "**a lighthouse keeper who's afraid of the dark**" —
 through every phase, quoting the actual worked examples in the skill files rather than inventing new ones.
 `story-director/SKILL.md` §7 works this premise as a single-character piece (Mara); `shot-director/SKILL.md`
-§9.3 works its own shot-planning illustration of the same premise as a two-character variant (Elena + a
-rescued stranger), built specifically to exercise conversation coverage and the multi-character reliability
-filter. This walkthrough follows P0–P1 through Mara's package, then P2 onward through shot-director's own
-worked shots — two skill files, same premise, each choosing the cast size that best demonstrates its own
-rules.
+§9.3 works its own shot-planning illustration of the same premise as a two-character variant (the keeper +
+a rescued stranger), built specifically to exercise conversation coverage and the multi-character
+reliability filter. This walkthrough follows P0–P1 through Mara's package, then P2 onward through
+shot-director's own worked shots — two skill files, same premise, each choosing the cast size that best
+demonstrates its own rules. Worth flagging explicitly: the two worked examples imply different scope caps
+(1 character vs. 2) — a single real run through this pipeline would have P0 compute caps for 2 characters
+(the max the prompt's premise ever needs) before P2 could plan the shot list this walkthrough quotes below,
+so treat the P1→P2 handoff here as illustrative of each skill's own rules, not a literal single run's
+trace.
 
 ## P0 — INTAKE
 
@@ -68,10 +72,10 @@ the scene is planned, and every beat is sized off the beat-type decision table (
 Three shots from the actual `shots/edl.json` (`shot-director/SKILL.md` §9.3):
 
 ```json
-{ "id": "shot_04", "scene": 1, "beat": "reaction — she looks away",
+{ "id": "shot_04", "scene": 1, "beat": "reaction — she looks away", "beat_type": "suspense",
   "duration_s": 4, "size": "ECU", "angle": "eye", "movement": "slow push-in",
-  "subject": "Elena's face", "story_job": "HERO: proves the paralysis is a choice, not ignorance",
-  "audio": "storm bed continues, no score", "references": ["@elena_ref"],
+  "subject": "the keeper's face", "story_job": "HERO: proves the paralysis is a choice, not ignorance",
+  "audio": "storm bed continues, no score", "references": ["@keeper_ref"],
   "adjacency": { "cut_from": "shot_03", "screen_direction": "static", "size_step": "+1" } }
 ```
 
@@ -80,11 +84,11 @@ per the ECU/CU-scarcity rule (§10 rubric item 5: tight sizes only at storytelli
 as wallpaper).
 
 ```json
-{ "id": "shot_09", "scene": 2, "beat": "she registers the cold, decides",
+{ "id": "shot_09", "scene": 2, "beat": "she registers the cold, decides", "beat_type": "reaction",
   "duration_s": 4, "size": "MCU", "angle": "eye", "movement": "slow push-in",
-  "subject": "Elena's face; stranger's hand near-frame, soft focus",
+  "subject": "the keeper's face; stranger's hand near-frame, soft focus",
   "story_job": "HERO: value shift lands here, on her face, not on a hand macro — reliability rewrite (§4.2)",
-  "audio": "storm bed continues, quieter (interior)", "references": ["@elena_ref", "@stranger_ref"],
+  "audio": "storm bed continues, quieter (interior)", "references": ["@keeper_ref", "@stranger_ref"],
   "adjacency": { "cut_from": "shot_08", "screen_direction": "static", "size_step": "+1" } }
 ```
 
@@ -111,7 +115,7 @@ doesn't have to reverse-engineer it from the JSON.
 prompt. Input (a different shot, `shot_03`, "the keeper climbing the spiral stairs toward the lamp room"):
 
 ```json
-{ "id": "shot_03", "scene": 1, "beat": "opening image",
+{ "id": "shot_03", "scene": 1, "beat": "opening image", "beat_type": "establish",
   "duration_s": 6, "size": "EWS", "angle": "eye", "movement": "static",
   "subject": "the keeper climbing the spiral stairs toward the lamp room",
   "references": ["@keeper_ref", "@lighthouse_plate"],
