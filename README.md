@@ -2,9 +2,61 @@
 
 Describe a story. Get a finished film.
 
+Every frame below came out of this system from **one sentence**. This was the entire creative input:
+
+> *"A janitor at a natural history museum has secretly been repainting the dinosaur exhibits at night to match what he believes the dinosaurs really looked like. Tonight, the paleontologist who just got hired catches him in the act."*
+
+From that, the system wrote a five-scene story, planned 27 shots, and composed every generation prompt itself. These are frames from its shot plan:
+
+<p align="center"><img src="docs/images/janitor-shot01.jpg" width="800" alt="Shot 01 — the dark museum hall at night, one warm work lamp far across the floor"></p>
+<p align="center"><em>Shot 01 — the hall at night. Someone is here after hours.</em></p>
+
+<p align="center"><img src="docs/images/janitor-shot07.jpg" width="800" alt="Shot 07 — the janitor crouched at the dinosaur's feet, brush raised, paint tin open"></p>
+<p align="center"><em>Shot 07 — the secret: he repaints the dinosaurs the way he believes they really looked.</em></p>
+
+<p align="center"><img src="docs/images/janitor-shot09.jpg" width="800" alt="Shot 09 — the janitor frozen mid-stroke, eyes locked to camera, caught in a flashlight beam"></p>
+<p align="center"><em>Shot 09 — caught. The exact instant the ritual stops being a secret.</em></p>
+
+<p align="center"><img src="docs/images/janitor-shot11.jpg" width="800" alt="Shot 11 — the paleontologist inspects the wet paint stroke by flashlight while the janitor explains himself"></p>
+<p align="center"><em>Shot 11 — the confrontation. Her flashlight finds the wet stroke; he starts explaining.</em></p>
+
+<p align="center"><img src="docs/images/janitor-shot27.jpg" width="800" alt="Shot 27 — the same wide hall as shot 01, warm now, the two of them standing together before the repainted dinosaur"></p>
+<p align="center"><em>Shot 27 — the mirror ending: same hall as shot 01, warmer now, the secret shared.</em></p>
+
+**Look at the janitor across these frames — same face, same coveralls, no reference image.** Character
+consistency here comes purely from the system restating a locked visual-identity paragraph in every prompt
+it composes. (On a live run it's stronger still: real reference images plus the video platform's character
+identity system.) Full set of stills in [`docs/images/`](docs/images/); each one's generation prompt was
+composed by the pipeline from `shots/edl.json` + the character docs — the worked examples in
+[`production/prompt-grammar.md`](production/prompt-grammar.md) show exactly how.
+
+---
+
+## Start here — using it is one message
+
+GitHub is built for developers, and it shows. **You can ignore all of it.** The only thing you need is
+this link:
+
 ```
-"make me a 90-second film about a lighthouse keeper who's afraid of the dark"
+https://github.com/A0339x/prompt-to-film
 ```
+
+Open **Claude Code** (or the Claude desktop app in Cowork mode), start a new session, and paste a message
+like:
+
+> *Hey, download this repo https://github.com/A0339x/prompt-to-film, read CLAUDE.md to get up to speed,
+> and then make me a film: a night-shift baker discovers her sourdough starter is older than the
+> bakery — and it remembers everything.*
+
+Swap the story for whatever you actually want — a short film, a music video, an episode, a 30-second
+spot. Claude clones the repo, reads `CLAUDE.md`, and the autopilot takes it from there: story, shots,
+references, generation, QC, and the assembled master, with a production report explaining every choice.
+
+Two things to have ready (full details in [`docs/setup.md`](docs/setup.md)):
+- **ffmpeg** (`winget install Gyan.FFmpeg`) — assembly and QC run on it
+- **Higgsfield MCP** for real video generation: `claude mcp add --transport http --scope user higgsfield https://mcp.higgsfield.ai/mcp`, sign in once, and generations run on your plan's credits (~$12–20 for a 3-minute film). No Higgsfield yet? Run with the **mock backend** first — the whole pipeline works end to end with placeholder clips, free.
+
+---
 
 Story development, shot direction, generation, quality control, and assembly — all automated, no pauses,
 no confirmations, no editing software required. This is an **autopilot**: it makes the same craft
