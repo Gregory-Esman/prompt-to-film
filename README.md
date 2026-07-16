@@ -38,13 +38,13 @@ GitHub is built for developers, and it shows. **You can ignore all of it.** The 
 this link:
 
 ```
-https://github.com/A0339x/prompt-to-film
+https://github.com/Gregory-Esman/prompt-to-film
 ```
 
 Open **Claude Code** (or the Claude desktop app in Cowork mode), start a new session, and paste a message
 like:
 
-> *Hey, download this repo https://github.com/A0339x/prompt-to-film, read CLAUDE.md to get up to speed,
+> *Hey, download this repo https://github.com/Gregory-Esman/prompt-to-film, read CLAUDE.md to get up to speed,
 > and then make me a film: a night-shift baker discovers her sourdough starter is older than the
 > bakery — and it remembers everything.*
 
